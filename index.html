@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dictado Inicial — Sanrio</title>
+  <style>
+    /* ============================================================
+       RESET + BASE
+    ============================================================ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      font-family: 'Segoe UI', 'Arial Rounded MT Bold', Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    img { display: block; max-width: 100%; }
+
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       PORTADA
+    ============================================================ */
+    #cover-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: url('FONDOS/wallpaper.jpg') center / cover no-repeat;
+      z-index: 100;
+      transition: opacity 0.65s ease;
+    }
+
+    #cover-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 190, 220, 0.30);
+      backdrop-filter: blur(1px);
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 480px;
+    }
+
+    #logo {
+      width: min(440px, 80vw);
+      filter: drop-shadow(0 8px 24px rgba(180, 0, 80, 0.35));
+      animation: floatLogo 3.2s ease-in-out infinite;
+    }
+
+    #cover-screen { cursor: pointer; }
+
+    #portada-chars {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, 100vw);
+      z-index: 1;
+      animation: slideUpChars 0.8s ease-out both, floatCharsPortada 3.8s 0.85s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-16px); }
+    }
+
+    @keyframes slideUpChars {
+      from { transform: translateX(-50%) translateY(60px); opacity: 0; }
+      to   { transform: translateX(-50%) translateY(0px); opacity: 1; }
+    }
+
+    @keyframes floatCharsPortada {
+      0%, 100% { transform: translateX(-50%) translateY(0px) rotate(0deg); }
+      30%  { transform: translateX(-50%) translateY(-14px) rotate(-1.5deg); }
+      70%  { transform: translateX(-50%) translateY(-8px) rotate(1.2deg); }
+    }
+
+    /* ============================================================
+       GAME SCREEN
+    ============================================================ */
+    #game-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: url('FONDOS/wallpaper.jpg') center / cover no-repeat;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+      overflow: hidden;
+    }
+
+    #game-screen.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 230, 245, 0.42);
+      backdrop-filter: blur(2.5px);
+    }
+
+    /* ============================================================
+       PERSONAJES FLOTANTES
+    ============================================================ */
+    #floating-chars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .floater {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.82;
+    }
+
+    /* ============================================================
+       UI PRINCIPAL
+    ============================================================ */
+    #game-ui {
+      position: relative;
+      z-index: 10;
+      width: min(520px, 98vw);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2.5vh, 20px);
+      padding: clamp(16px, 3vh, 28px) 14px clamp(16px, 3vh, 24px);
+    }
+
+    /* BOTÓN REPETIR */
+    #repeat-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 3px solid rgba(255, 130, 185, 0.55);
+      border-radius: 50px;
+      padding: clamp(20px, 4vh, 28px) clamp(22px, 5vw, 32px);
+      font-size: clamp(15px, 3.8vw, 20px);
+      font-weight: 900;
+      color: #c8006a;
+      letter-spacing: 2px;
+      box-shadow: 0 4px 18px rgba(200, 0, 106, 0.22);
+      transition: transform 0.14s, box-shadow 0.14s;
+      flex-shrink: 0;
+      width: 100%;
+      justify-content: center;
+    }
+
+    #repeat-btn img {
+      width: clamp(26px, 6vw, 34px);
+      flex-shrink: 0;
+    }
+
+    #repeat-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 6px 22px rgba(200, 0, 106, 0.32);
+    }
+
+    #repeat-btn:active { transform: scale(0.96); }
+
+    /* RECUADROS DE SÍLABAS */
+    #syllable-boxes {
+      display: flex;
+      gap: clamp(14px, 3.5vw, 22px);
+      width: 100%;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .syl-box {
+      flex: 1;
+      max-width: 200px;
+      height: clamp(72px, 14vh, 110px);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.32);
+      backdrop-filter: blur(10px);
+      border: 3px dashed rgba(255, 255, 255, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(30px, 9vw, 52px);
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 4px 22px rgba(0, 0, 0, 0.10);
+      transition: background 0.35s ease, border 0.35s ease, transform 0.25s ease;
+      letter-spacing: 1px;
+    }
+
+    .syl-box.filled {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.92);
+      transform: scale(1.05);
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    /* COLUMNAS */
+    #columns {
+      display: flex;
+      gap: clamp(12px, 3vw, 20px);
+      width: 100%;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vh, 16px);
+      flex: 1;
+      max-width: 210px;
+    }
+
+    /* BOTONES DE SÍLABAS */
+    .syl-btn {
+      width: 100%;
+      flex: 0 0 auto;
+      min-height: clamp(52px, 8vh, 68px);
+      border: none;
+      border-radius: 18px;
+      font-size: clamp(20px, 5.5vw, 30px);
+      font-weight: 900;
+      color: white;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      transition: transform 0.12s, box-shadow 0.12s, opacity 0.25s;
+      letter-spacing: 1px;
+      touch-action: manipulation;
+    }
+
+    .syl-btn:hover:not(.greyed):not(.correct-locked) {
+      transform: scale(1.07) translateY(-2px);
+      box-shadow: 0 7px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .syl-btn:active:not(.greyed):not(.correct-locked) {
+      transform: scale(0.95);
+    }
+
+    .syl-btn.greyed {
+      background: #c8c8c8 !important;
+      color: #aaa !important;
+      box-shadow: none !important;
+      cursor: default;
+      pointer-events: none;
+      text-shadow: none;
+      opacity: 0.7;
+    }
+
+    .syl-btn.correct-locked {
+      cursor: default;
+      pointer-events: none;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    /* COLORES PEDAGÓGICOS — regla fija e inamovible */
+    .vowel-a { background: #FF4757; }
+    .vowel-e { background: #FFC312; color: #5c3a00 !important; text-shadow: 0 1px 3px rgba(0,0,0,0.12) !important; }
+    .vowel-i { background: #2ED573; }
+    .vowel-o { background: #1E90FF; }
+    .vowel-u { background: #A55EEA; }
+
+    /* SHAKE al errar */
+    @keyframes shake {
+      0%   { transform: translateX(0); }
+      15%  { transform: translateX(-9px); }
+      30%  { transform: translateX(9px); }
+      45%  { transform: translateX(-6px); }
+      60%  { transform: translateX(6px); }
+      75%  { transform: translateX(-3px); }
+      90%  { transform: translateX(3px); }
+      100% { transform: translateX(0); }
+    }
+
+    .shake { animation: shake 0.45s ease-out forwards; }
+
+    /* ============================================================
+       OVERLAY DE REACCIONES
+    ============================================================ */
+    #reaction-overlay {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      z-index: 200;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #reaction-overlay.show {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #reaction-overlay img {
+      width: clamp(90px, 25vw, 150px);
+      filter: drop-shadow(0 6px 16px rgba(0,0,0,0.28));
+    }
+
+    /* ============================================================
+       CONFETTI
+    ============================================================ */
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 150;
+      overflow: hidden;
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-30px) rotate(0deg) scale(1); opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(110vh) rotate(800deg) scale(0.5); opacity: 0; }
+    }
+
+    /* ============================================================
+       POPUP ESTRELLA
+    ============================================================ */
+    #star-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0) rotate(-25deg);
+      z-index: 210;
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #star-popup.show {
+      transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    }
+
+    #star-popup img {
+      width: clamp(110px, 30vw, 175px);
+      filter: drop-shadow(0 8px 24px rgba(255, 200, 0, 0.6));
+      animation: none;
+    }
+
+    #star-popup.show img {
+      animation: starSpin 0.6s ease-out both;
+    }
+
+    @keyframes starSpin {
+      0%   { transform: rotate(-20deg) scale(0.6); }
+      60%  { transform: rotate(12deg) scale(1.12); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    /* ============================================================
+       ANIMACIONES DE PERSONAJES FLOTANTES
+    ============================================================ */
+    @keyframes floatA {
+      0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+      33%  { transform: translate(28px, -38px) rotate(4deg); }
+      66%  { transform: translate(-18px, 18px) rotate(-2deg); }
+    }
+
+    @keyframes floatB {
+      0%, 100% { transform: translate(0, 0) rotate(3deg); }
+      50%  { transform: translate(-32px, -22px) rotate(-5deg); }
+    }
+
+    @keyframes floatC {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30%  { transform: translateY(-24px) rotate(7deg); }
+      70%  { transform: translateY(16px) rotate(-5deg); }
+    }
+
+    @keyframes floatD {
+      0%, 100% { transform: translate(0, 0) scaleX(1) rotate(-3deg); }
+      50%  { transform: translate(22px, 30px) scaleX(-1) rotate(4deg); }
+    }
+
+    @keyframes floatE {
+      0%, 100% { transform: translate(0, 0) rotate(5deg); }
+      40%  { transform: translate(-28px, -28px) rotate(-6deg); }
+      80%  { transform: translate(16px, 12px) rotate(2deg); }
+    }
+
+    @keyframes floatF {
+      0%, 100% { transform: translateY(0) rotate(-6deg); }
+      50%  { transform: translateY(-30px) rotate(6deg); }
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-height: 660px) {
+      #game-ui { gap: 8px; padding: 10px 14px 12px; }
+      .syl-box { height: clamp(58px, 12vh, 80px); border-radius: 16px; }
+      .syl-btn { min-height: clamp(40px, 6vh, 52px); border-radius: 14px; }
+      #repeat-btn { padding: 18px 20px; }
+    }
+
+    @media (max-width: 360px) {
+      #columns { gap: 8px; }
+      .column { gap: 5px; }
+    }
+
+    /* ============================================================
+       CONTADOR DE ACIERTOS — botón ancho inferior
+    ============================================================ */
+    #score-counter {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 65px;
+      background: rgba(255, 255, 255, 0.82);
+      border-radius: 20px;
+      padding: 10px 16px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+      border: 2.5px solid rgba(255,255,255,0.92);
+      overflow: hidden;
+    }
+
+    #score-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .score-trophy { width: 48px; }
+    .score-star   { width: 36px; }
+
+    .score-trophy.new-icon,
+    .score-star.new-icon {
+      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .score-sep {
+      width: 2px; height: 34px;
+      background: rgba(180,180,180,0.5);
+      border-radius: 2px;
+      margin: 0 6px;
+    }
+
+    @keyframes popIn {
+      0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+      60%  { transform: scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* ============================================================
+       PANTALLA DE VICTORIA (30 palabras)
+    ============================================================ */
+    #win-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: url('FONDOS/wallpaper.jpg') center / cover no-repeat;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    #win-screen.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .win-bg-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 210, 235, 0.88);
+      backdrop-filter: blur(3px);
+    }
+
+    .win-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .win-title {
+      font-size: clamp(26px, 7vw, 44px);
+      font-weight: 900;
+      color: #d0006f;
+      text-shadow: 0 3px 12px rgba(208,0,111,0.28);
+      letter-spacing: 2px;
+      animation: winTitlePop 0.5s 0.1s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    .win-trophies {
+      display: flex;
+      gap: clamp(16px, 4vw, 28px);
+      align-items: center;
+    }
+
+    .win-trophy {
+      width: clamp(70px, 18vw, 105px);
+      filter: drop-shadow(0 6px 16px rgba(200,160,0,0.45));
+      animation: winTrophyBounce 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .win-trophy:nth-child(1) { animation-delay: 0.20s; }
+    .win-trophy:nth-child(2) { animation-delay: 0.38s; }
+    .win-trophy:nth-child(3) { animation-delay: 0.56s; }
+
+    .win-sub {
+      font-size: clamp(14px, 3.8vw, 20px);
+      font-weight: 700;
+      color: #a06080;
+      animation: winTitlePop 0.5s 0.65s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+
+    @keyframes winTrophyBounce {
+      0%   { transform: scale(0) rotate(-25deg); opacity: 0; }
+      60%  { transform: scale(1.18) rotate(6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes winTitlePop {
+      0%   { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     PANTALLA PORTADA
+============================================================ -->
+<div id="cover-screen">
+  <div class="cover-overlay"></div>
+
+  <div class="cover-content">
+    <img id="logo" src="PORTADA/logo_portada.png" alt="Dictado Inicial">
+  </div>
+
+  <img id="portada-chars" src="PORTADA/personajes_portada.png" alt="">
+</div>
+
+<!-- ============================================================
+     PANTALLA DE JUEGO
+============================================================ -->
+<div id="game-screen">
+  <div class="game-overlay"></div>
+  <div id="floating-chars"></div>
+
+  <div id="game-ui">
+
+    <!-- BOTÓN REPETIR PALABRA -->
+    <button id="repeat-btn" aria-label="Repetir palabra">
+      <img src="ICONS/ICON_VOLUMEN.png" alt="">
+      REPETIR
+    </button>
+
+    <!-- RECUADROS DE SÍLABAS -->
+    <div id="syllable-boxes">
+      <div class="syl-box" id="box0" aria-label="Primera sílaba"></div>
+      <div class="syl-box" id="box1" aria-label="Segunda sílaba"></div>
+    </div>
+
+    <!-- COLUMNAS DE BOTONES -->
+    <div id="columns">
+      <div class="column" id="col0" role="group" aria-label="Primera sílaba, elige"></div>
+      <div class="column" id="col1" role="group" aria-label="Segunda sílaba, elige"></div>
+    </div>
+
+    <!-- CONTADOR DE ACIERTOS -->
+    <div id="score-counter">
+      <div id="score-icons"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- PANTALLA DE VICTORIA -->
+<div id="win-screen">
+  <div class="win-bg-overlay"></div>
+  <div class="win-content">
+    <p class="win-title">¡FELICITACIONES!</p>
+    <div class="win-trophies">
+      <img class="win-trophy" src="ICONS/ICON_TROFEO.png" alt="">
+      <img class="win-trophy" src="ICONS/ICON_TROFEO.png" alt="">
+      <img class="win-trophy" src="ICONS/ICON_TROFEO.png" alt="">
+    </div>
+    <p class="win-sub">¡30 palabras completadas!</p>
+  </div>
+</div>
+
+<!-- REACCIÓN (correcto / incorrecto) -->
+<div id="reaction-overlay" aria-live="assertive" aria-atomic="true">
+  <img id="reaction-img" src="" alt="">
+</div>
+
+<!-- CONFETTI -->
+<div id="confetti-container"></div>
+
+<!-- ESTRELLA AL COMPLETAR -->
+<div id="star-popup">
+  <img src="ICONS/ICON_ESTRELLA.png" alt="¡Muy bien!">
+</div>
+
+
+<script>
+/* ============================================================
+   DATA — 30 palabras
+============================================================ */
+const WORDS = [
+  { id:1,  palabra:"MAMÁ",  silabas:["MA","MÁ"]  },
+  { id:2,  palabra:"MIMO",  silabas:["MI","MO"]  },
+  { id:3,  palabra:"LIMA",  silabas:["LI","MA"]  },
+  { id:4,  palabra:"LOMA",  silabas:["LO","MA"]  },
+  { id:5,  palabra:"MALA",  silabas:["MA","LA"]  },
+  { id:6,  palabra:"MALO",  silabas:["MA","LO"]  },
+  { id:7,  palabra:"LOMO",  silabas:["LO","MO"]  },
+  { id:8,  palabra:"MULA",  silabas:["MU","LA"]  },
+  { id:9,  palabra:"MIMA",  silabas:["MI","MA"]  },
+  { id:10, palabra:"LAME",  silabas:["LA","ME"]  },
+  { id:11, palabra:"LILA",  silabas:["LI","LA"]  },
+  { id:12, palabra:"MEMO",  silabas:["ME","MO"]  },
+  { id:13, palabra:"MOLA",  silabas:["MO","LA"]  },
+  { id:14, palabra:"MOLE",  silabas:["MO","LE"]  },
+  { id:15, palabra:"LUMA",  silabas:["LU","MA"]  },
+  { id:16, palabra:"LIMO",  silabas:["LI","MO"]  },
+  { id:17, palabra:"LAMA",  silabas:["LA","MA"]  },
+  { id:18, palabra:"MAMI",  silabas:["MA","MI"]  },
+  { id:19, palabra:"LULÚ",  silabas:["LU","LÚ"]  },
+  { id:20, palabra:"LELO",  silabas:["LE","LO"]  },
+  { id:21, palabra:"LOLA",  silabas:["LO","LA"]  },
+  { id:22, palabra:"PAPA",  silabas:["PA","PA"]  },
+  { id:23, palabra:"PAPÁ",  silabas:["PA","PÁ"]  },
+  { id:24, palabra:"MAPA",  silabas:["MA","PA"]  },
+  { id:25, palabra:"LUPA",  silabas:["LU","PA"]  },
+  { id:26, palabra:"PILA",  silabas:["PI","LA"]  },
+  { id:27, palabra:"PALO",  silabas:["PA","LO"]  },
+  { id:28, palabra:"PUMA",  silabas:["PU","MA"]  },
+  { id:29, palabra:"PIPA",  silabas:["PI","PA"]  },
+  { id:30, palabra:"PELO",  silabas:["PE","LO"]  },
+];
+
+/* ============================================================
+   AUDIO
+============================================================ */
+const sfx = {
+  press:  new Audio('SONIDOS/BUTTON_PRESS.mp3'),
+  clear:  new Audio('SONIDOS/CLEAR.mp3'),
+  error:  new Audio('SONIDOS/ERROR.mp3'),
+  win:    new Audio('SONIDOS/LEVEL_PASSED.mp3'),
+  music:  new Audio('SONIDOS/GAME_MUSIC.mp3'),
+};
+sfx.music.loop = true;
+sfx.music.volume = 0.1;
+
+function playSound(name, vol) {
+  const s = sfx[name];
+  if (!s) return;
+  s.volume = (vol !== undefined) ? vol : 1.0;
+  s.currentTime = 0;
+  s.play().catch(() => {});
+}
+
+/* ============================================================
+   SPEECH — Web Speech API
+============================================================ */
+function speakWord(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'es-ES';
+  utter.rate = 0.65;
+  utter.pitch = 1.55;
+  utter.volume = 1.0;
+
+  const voice = getFemaleSpanishVoice();
+  if (voice) {
+    utter.voice = voice;
+    utter.lang  = voice.lang;
+  } else {
+    utter.lang = 'es-419';
+  }
+
+  speechSynthesis.speak(utter);
+}
+
+/* Selección de voz femenina en español */
+function getFemaleSpanishVoice() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const femaleNames = ['helena','mónica','monica','maria','lucía','lucia',
+                       'paula','elena','sabina','paulina','conchita','valeria',
+                       'camila','pilar','rosa','carmen','google español','female'];
+  const maleNames   = ['pablo','miguel','jorge','carlos','juan','diego',
+                       'antonio','raúl','raul','male','hombre'];
+
+  /* Prioridad 1: español con nombre femenino explícito */
+  let v = voices.find(v =>
+    v.lang.startsWith('es') &&
+    femaleNames.some(n => v.name.toLowerCase().includes(n))
+  );
+  /* Prioridad 2: español online/Google (suele ser voz femenina) */
+  if (!v) v = voices.find(v => v.lang.startsWith('es') && !v.localService);
+  /* Prioridad 3: español evitando nombres masculinos */
+  if (!v) v = voices.find(v =>
+    v.lang.startsWith('es') &&
+    !maleNames.some(n => v.name.toLowerCase().includes(n))
+  );
+  /* Prioridad 4: cualquier español disponible */
+  if (!v) v = voices.find(v => v.lang.startsWith('es'));
+  return v || null;
+}
+
+/* Precarga de voces (async en algunos navegadores) */
+if (window.speechSynthesis) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
+
+/* ============================================================
+   ESTADO DEL JUEGO
+============================================================ */
+const state = {
+  currentWord: null,
+  solved:  [false, false],
+  locked:  [false, false],
+  busy:    false,
+};
+
+/* ============================================================
+   CONTADOR DE ACIERTOS (estrellas → copas)
+   10 estrellas = 1 copa | 3 copas = victoria (30 palabras)
+============================================================ */
+const score = { stars: 0, trophies: 0 };
+
+function updateScoreCounter() {
+  const iconsEl = document.getElementById('score-icons');
+  const total   = score.trophies * 10 + score.stars;
+
+  /* Guardar cuántos iconos había antes para animar solo el nuevo */
+  const prevCount = iconsEl.children.length;
+  iconsEl.innerHTML = '';
+
+  for (let i = 0; i < score.trophies; i++) {
+    const img = document.createElement('img');
+    img.src       = 'ICONS/ICON_TROFEO.png';
+    img.className = 'score-trophy';
+    /* Solo animar el último (recién ganado) */
+    if (i === score.trophies - 1 && score.stars === 0) img.classList.add('new-icon');
+    iconsEl.appendChild(img);
+  }
+
+  if (score.trophies > 0 && score.stars > 0) {
+    const sep = document.createElement('div');
+    sep.className = 'score-sep';
+    iconsEl.appendChild(sep);
+  }
+
+  for (let i = 0; i < score.stars; i++) {
+    const img = document.createElement('img');
+    img.src       = 'ICONS/ICON_ESTRELLA.png';
+    img.className = 'score-star';
+    if (i === score.stars - 1) img.classList.add('new-icon');
+    iconsEl.appendChild(img);
+  }
+
+}
+
+/* ============================================================
+   COLA INFINITA — Fisher-Yates shuffle
+============================================================ */
+let queue = [];
+
+function shuffleAndRefill() {
+  queue = [...WORDS];
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+}
+
+function nextWord() {
+  if (queue.length === 0) shuffleAndRefill();
+  return queue.pop();
+}
+
+/* ============================================================
+   SÍLABAS — familias y colores
+============================================================ */
+const ACCENT_MAP  = { 'Á':'A', 'É':'E', 'Í':'I', 'Ó':'O', 'Ú':'U' };
+const VOWELS      = ['A','E','I','O','U'];
+const VOWEL_CLASS = { A:'vowel-a', E:'vowel-e', I:'vowel-i', O:'vowel-o', U:'vowel-u' };
+const BOX_COLOR   = { A:'#FF4757', E:'#FFC312', I:'#2ED573', O:'#1E90FF', U:'#A55EEA' };
+
+function getBaseVowel(syl) {
+  const v = syl.slice(1);
+  return ACCENT_MAP[v] || v;
+}
+
+/* Genera las 5 sílabas de la familia, preservando tilde en la correcta */
+function generateFamily(correctSyl) {
+  const cons      = correctSyl[0];
+  const baseVowel = getBaseVowel(correctSyl);
+  return VOWELS.map(v => (v === baseVowel ? correctSyl : cons + v));
+}
+
+function getVowelClass(syl) { return VOWEL_CLASS[getBaseVowel(syl)] || 'vowel-a'; }
+function getBoxHex(syl)     { return BOX_COLOR[getBaseVowel(syl)]   || '#FF4757'; }
+
+/* ============================================================
+   RENDER
+============================================================ */
+function loadWord(word) {
+  state.currentWord = word;
+  state.solved = [false, false];
+  state.locked = [false, false];
+  state.busy   = false;
+
+  /* Resetear recuadros */
+  [0, 1].forEach(i => {
+    const box = document.getElementById('box' + i);
+    box.textContent = '';
+    box.className   = 'syl-box';
+    box.style.background   = 'rgba(255,255,255,0.32)';
+    box.style.borderColor  = 'rgba(255,255,255,0.75)';
+    box.style.borderStyle  = 'dashed';
+  });
+
+  /* Renderizar columnas */
+  [0, 1].forEach(col => renderColumn(col, word.silabas[col]));
+
+  /* Pronunciar con pequeño delay para que la UI esté lista */
+  setTimeout(() => speakWord(word.palabra), 380);
+}
+
+function renderColumn(col, correctSyl) {
+  const container = document.getElementById('col' + col);
+  container.innerHTML = '';
+  generateFamily(correctSyl).forEach(syl => {
+    const btn = document.createElement('button');
+    btn.className        = 'syl-btn ' + getVowelClass(syl);
+    btn.textContent      = syl;
+    btn.dataset.col      = col;
+    btn.dataset.syl      = syl;
+    btn.setAttribute('aria-label', syl);
+    btn.addEventListener('click', handleButtonClick);
+    container.appendChild(btn);
+  });
+}
+
+/* ============================================================
+   EVENTOS
+============================================================ */
+function handleButtonClick(e) {
+  const btn = e.currentTarget;
+  const col = parseInt(btn.dataset.col);
+  const syl = btn.dataset.syl;
+
+  if (state.locked[col] || state.busy) return;
+
+  playSound('press', 0.5);
+
+  if (syl === state.currentWord.silabas[col]) {
+    onCorrect(col, syl, btn);
+  } else {
+    onError(btn);
+  }
+}
+
+document.getElementById('repeat-btn').addEventListener('click', () => {
+  playSound('press', 0.3);
+  if (state.currentWord) speakWord(state.currentWord.palabra);
+});
+
+/* ============================================================
+   FEEDBACK — correcto
+============================================================ */
+function onCorrect(col, syl, btn) {
+  state.locked[col] = true;
+  state.solved[col] = true;
+
+  /* Bloquear columna: correcta queda con su color, el resto pasa a gris */
+  document.getElementById('col' + col).querySelectorAll('.syl-btn').forEach(b => {
+    if (b.dataset.syl === syl) {
+      b.classList.add('correct-locked');
+    } else {
+      b.classList.add('greyed');
+    }
+  });
+
+  /* Rellenar recuadro */
+  const box = document.getElementById('box' + col);
+  box.textContent          = syl;
+  box.classList.add('filled');
+  box.style.background     = getBoxHex(syl);
+  box.style.borderColor    = 'rgba(255,255,255,0.92)';
+  box.style.borderStyle    = 'solid';
+
+  /* Mostrar reacción positiva */
+  showReaction(true);
+  playSound('clear', 0.2);
+
+  /* Comprobar si la palabra está completa */
+  if (state.solved[0] && state.solved[1]) {
+    state.busy = true;
+    setTimeout(onWordComplete, 360);
+  }
+}
+
+/* ============================================================
+   FEEDBACK — error
+============================================================ */
+function onError(btn) {
+  playSound('error', 0.2);
+  showReaction(false);
+  btn.classList.add('shake');
+  btn.addEventListener('animationend', () => btn.classList.remove('shake'), { once: true });
+}
+
+/* ============================================================
+   REACCIÓN — popup imagen
+============================================================ */
+function showReaction(correct) {
+  const overlay = document.getElementById('reaction-overlay');
+  const img     = document.getElementById('reaction-img');
+  img.src = correct
+    ? 'REACCIONES/REACCIONES_CORRECTO.png'
+    : 'REACCIONES/REACCIONES_FALLO.png';
+  overlay.classList.add('show');
+  setTimeout(() => overlay.classList.remove('show'), 700);
+}
+
+/* ============================================================
+   PALABRA COMPLETADA
+============================================================ */
+function onWordComplete() {
+  launchConfetti();
+
+  /* Calcular puntuación primero para elegir el sonido correcto */
+  score.stars++;
+  let trophyEarned = false;
+  if (score.stars >= 10) {
+    score.stars    = 0;
+    score.trophies++;
+    trophyEarned   = true;
+  }
+  const isVictory = score.trophies >= 3;
+
+  /* LEVEL_PASSED solo al ganar copa (10/20/30); CLEAR para palabras normales */
+  playSound(trophyEarned ? 'win' : 'clear', trophyEarned ? 0.8 : 0.6);
+
+  /* Mostrar copa al llegar a 10/20/30, estrella en los demás */
+  const popupImg = document.querySelector('#star-popup img');
+  popupImg.src = trophyEarned ? 'ICONS/ICON_TROFEO.png' : 'ICONS/ICON_ESTRELLA.png';
+  document.getElementById('star-popup').classList.add('show');
+
+  setTimeout(() => {
+    document.getElementById('star-popup').classList.remove('show');
+    popupImg.src = 'ICONS/ICON_ESTRELLA.png';
+    clearConfetti();
+    updateScoreCounter();
+
+    if (isVictory) {
+      setTimeout(showWinScreen, 300);
+    } else {
+      loadWord(nextWord());
+    }
+  }, 1400);
+}
+
+/* ============================================================
+   PANTALLA DE VICTORIA
+============================================================ */
+function showWinScreen() {
+  playSound('win', 0.8);
+  launchConfetti();
+  document.getElementById('win-screen').classList.add('show');
+
+  setTimeout(() => {
+    document.getElementById('win-screen').classList.remove('show');
+    clearConfetti();
+    resetGameFull();
+  }, 4200);
+}
+
+function resetGameFull() {
+  score.stars    = 0;
+  score.trophies = 0;
+  updateScoreCounter();
+  shuffleAndRefill();
+  loadWord(nextWord());
+}
+
+/* ============================================================
+   CONFETTI
+============================================================ */
+const CONFETTI_COLORS = ['#FF4757','#FFC312','#2ED573','#1E90FF','#A55EEA','#FF6BA3','#FFD700','#7BED9F'];
+
+function launchConfetti() {
+  const container = document.getElementById('confetti-container');
+  for (let i = 0; i < 72; i++) {
+    const p     = document.createElement('div');
+    const color = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    const left  = Math.random() * 100;
+    const delay = Math.random() * 0.9;
+    const dur   = 1.4 + Math.random() * 1.1;
+    const size  = 7 + Math.random() * 10;
+    const round = Math.random() > 0.45 ? '50%' : '3px';
+
+    p.style.cssText = `
+      position:absolute;
+      left:${left}%;
+      top:-20px;
+      width:${size}px;
+      height:${size}px;
+      background:${color};
+      border-radius:${round};
+      animation:confettiFall ${dur}s ${delay}s ease-in forwards;
+    `;
+    container.appendChild(p);
+  }
+}
+
+function clearConfetti() {
+  document.getElementById('confetti-container').innerHTML = '';
+}
+
+/* ============================================================
+   PERSONAJES FLOTANTES
+============================================================ */
+const CHAR_FILES = [
+  'aggretsuko','badtz_maru','chococat','cinnamoroll',
+  'hello_kitty','keroppi','kuromi','little_twin_boy',
+  'little_twin_girl','my_melody','pochacco','tuxedosam'
+];
+
+const FLOAT_ANIMS = ['floatA','floatB','floatC','floatD','floatE','floatF'];
+
+/* Posiciones pre-definidas para que no tapen el área de juego central */
+const CHAR_POSITIONS = [
+  { top:5,  left:2  }, { top:60, left:0  }, { top:20, left:82 },
+  { top:72, left:80 }, { top:40, left:88 }, { top:85, left:5  },
+];
+
+function initFloatingChars() {
+  const container = document.getElementById('floating-chars');
+  container.innerHTML = '';
+
+  /* Tomar 6 personajes al azar */
+  const selected = [...CHAR_FILES].sort(() => Math.random() - 0.5).slice(0, 6);
+
+  selected.forEach((name, i) => {
+    const img  = document.createElement('img');
+    img.src    = `PERSONAJES/${name}.png`;
+    img.alt    = '';
+    img.className = 'floater';
+
+    const pos  = CHAR_POSITIONS[i];
+    const size = 58 + Math.floor(Math.random() * 44);
+    const anim = FLOAT_ANIMS[i % FLOAT_ANIMS.length];
+    const dur  = 7 + Math.random() * 6;
+    const del  = -(Math.random() * 8);
+
+    img.style.cssText = `
+      width:${size}px;
+      top:${pos.top}%;
+      left:${pos.left}%;
+      animation:${anim} ${dur}s ${del}s ease-in-out infinite;
+    `;
+    container.appendChild(img);
+  });
+}
+
+/* ============================================================
+   INIT — portada → juego
+============================================================ */
+document.getElementById('cover-screen').addEventListener('click', () => {
+  /* Desbloquear audio en el primer gesto del usuario */
+  sfx.music.play().catch(() => {});
+
+  const cover = document.getElementById('cover-screen');
+  const game  = document.getElementById('game-screen');
+
+  cover.classList.add('fade-out');
+
+  setTimeout(() => {
+    cover.style.display = 'none';
+    game.classList.add('active');
+    startGame();
+  }, 650);
+});
+
+function startGame() {
+  score.stars    = 0;
+  score.trophies = 0;
+  shuffleAndRefill();
+  initFloatingChars();
+  updateScoreCounter();
+  loadWord(nextWord());
+}
+</script>
+</body>
+</html>

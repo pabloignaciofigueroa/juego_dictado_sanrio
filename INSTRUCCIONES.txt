@@ -1,0 +1,88 @@
+Mecánica exacta
+La app pronuncia una palabra con voz sintética del navegador
+Debe haber un botón superior grande: REPETIR PALABRA
+Debajo deben existir 2 recuadros grandes traslúcidos
+Cada recuadro representa una sílaba
+Abajo deben existir 2 columnas de 5 botones cada una
+La columna izquierda corresponde a la primera sílaba
+La columna derecha corresponde a la segunda sílaba
+Lógica de columnas
+
+Para cada sílaba correcta, genera su familia de 5 vocales.
+
+Ejemplo:
+Si la palabra es LAMA
+
+columna izquierda: LA, LE, LI, LO, LU
+columna derecha: MA, ME, MI, MO, MU
+
+Si la palabra es MAPA
+
+columna izquierda: MA, ME, MI, MO, MU
+columna derecha: PA, PE, PI, PO, PU
+Regla pedagógica de colores (FIJA, OBLIGATORIA)
+
+Mantén este esquema exacto siempre:
+
+MA / LA / PA → rojas
+ME / LE / PE → amarillas
+MI / LI / PI → verdes
+MO / LO / PO → azules
+MU / LU / PU → moradas
+
+Estos colores son una regla pedagógica y no se deben alterar.
+
+Comportamiento al acertar una sílaba
+el botón correcto mantiene su color
+los otros 4 botones de esa columna pasan a gris
+el recuadro traslúcido superior correspondiente se rellena con la sílaba correcta y su color
+esa columna queda bloqueada
+mostrar feedback positivo breve, tipo ticket/check verde
+Comportamiento al fallar
+no hay penalización
+el botón incorrecto debe temblar
+debe aparecer una X roja flotante
+el niño puede seguir intentando hasta acertar
+Comportamiento al completar la palabra
+
+Cuando ambas sílabas estén correctas:
+
+ambos cuadros quedan rellenos con sus sílabas y colores
+suena fanfarria/acierto grande
+aparece confeti
+aparece una estrella feliz al centro
+esperar aprox. 1.2 segundos
+pasar automáticamente a la siguiente palabra
+Acentos
+Mantener y respetar tildes: MAMÁ, PAPÁ, LULÚ, etc.
+La voz sintética debe intentar pronunciar correctamente la palabra completa
+Las sílabas visibles también deben respetar los acentos cuando corresponda
+Interfaz
+
+Quiero algo muy visual, limpio y entretenido, basado en este wireframe:
+
+botón grande arriba
+dos cajas grandes al centro
+dos columnas verticales de botones abajo
+botones grandes, redondeados, muy claros
+interfaz centrada
+poco texto
+estilo infantil premium, no recargado
+Restricciones
+Todo en un solo archivo index.html
+No usar backend
+Debe correr localmente al abrir el HTML
+Código ordenado por bloques claros
+Comentarios cortos y útiles
+No meter texto largo en pantalla
+No sobrecargar con instrucciones
+Extras deseables
+animaciones suaves
+buen feedback visual
+diseño responsive básico
+soporte mouse + touch
+transiciones agradables
+audio desbloqueado correctamente tras interacción del usuario
+Entrega
+
+Entrégame directamente el contenido completo del archivo index.html, funcional, listo para probar.
